@@ -266,8 +266,13 @@ def add_installer_version(db, package_id: str, version: str, installer: dict) ->
         return False, "Error downloading installer!"
 
     file_path = Path(PATH_FILES) / filename
-    with open(file_path, 'rb') as f:
-        file_hash = sha256(f.read()).hexdigest()
+
+    hasher = sha256()
+    with open(file_path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            hasher.update(chunk)
+    file_hash = hasher.hexdigest()
+
     if file_hash.lower() != expected_hash.lower():
         file_path.unlink(missing_ok=True)
         return False, "Installer SHA256 mismatch!"

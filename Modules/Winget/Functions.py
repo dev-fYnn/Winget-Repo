@@ -115,8 +115,12 @@ def _build_version_info(version_group: list, package: dict, db: SQLiteDatabase) 
             p_logo = "dummy.png"
 
         if p_logo.lower() != "dummy.png":
-            with open(os.path.join(PATH_LOGOS, p_logo), 'rb') as f:
-                logo_hash = sha256(f.read()).hexdigest()
+            hasher = sha256()
+            with open(os.path.join(PATH_LOGOS, p_logo), "rb") as f:
+                for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                    hasher.update(chunk)
+            logo_hash = hasher.hexdigest()
+
             icon.append({
                 "IconUrl": p_logo,
                 "IconFileType": "png",

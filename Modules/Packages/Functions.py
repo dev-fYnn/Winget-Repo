@@ -93,8 +93,11 @@ def add_package_version_service(package_id: str, data: dict, file=None):
             except:
                 pass
 
-            with open(f_path, 'rb') as f:
-                readable_hash = sha256(f.read()).hexdigest()
+            hasher = sha256()
+            with open(f_path, "rb") as f:
+                for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                    hasher.update(chunk)
+            readable_hash = hasher.hexdigest()
 
             p_locale = data.get("package_local", "en-US")
             if not str(p_locale).isnumeric():
