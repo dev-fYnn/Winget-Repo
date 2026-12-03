@@ -4,16 +4,38 @@ function retrieve_url(input_id, display_id) {
     const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
     const matches = text.match(urlRegex);
 
-    if (matches) {
-        const links = matches.map(url => {
-            let link = url;
-            if (!link.startsWith('http://') && !link.startsWith('https://')) {
-                link = 'https://' + link;
-            }
-            return `<a href="${link}" target="_blank">${url}</a>`;
-        }).join(' • ');
-        preview.innerHTML = `🔗 ${links}`;
-    } else {
-        preview.innerHTML = '';
+    preview.replaceChildren();
+    if (!matches) {
+        return;
     }
+
+    preview.appendChild(document.createTextNode('🔗 '));
+    matches.forEach((url, index) => {
+        let link = url;
+        if (!/^https?:\/\//i.test(link)) {
+            link = 'https://' + link;
+        }
+
+        let parsed;
+        try {
+            parsed = new URL(link);
+        } catch (e) {
+            parsed = null;
+        }
+
+        if (index > 0) {
+            preview.appendChild(document.createTextNode(' • '));
+        }
+
+        if (parsed && (parsed.protocol === 'http:' || parsed.protocol === 'https:')) {
+            const a = document.createElement('a');
+            a.href = parsed.href;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.textContent = url;
+            preview.appendChild(a);
+        } else {
+            preview.appendChild(document.createTextNode(url));
+        }
+    });
 }

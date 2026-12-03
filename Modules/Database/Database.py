@@ -592,6 +592,11 @@ class SQLiteDatabase:
             return ""
         return token
 
+    def get_Session_User(self, token: str) -> str:
+        self.__cursor.execute("""SELECT UID FROM tbl_USER_API WHERE TOKEN = ?""", (token,))
+        data = self.__cursor.fetchone()
+        return data[0] if data else ""
+
     def create_Session_Token(self, user_id: str, token: str) -> str:
         expire_time = datetime.now() - timedelta(hours=1)
         self.__cursor.execute("""DELETE FROM tbl_USER_API WHERE TIMESTAMP < ?""", (expire_time,))

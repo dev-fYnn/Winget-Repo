@@ -13,7 +13,7 @@ from Modules.API.Filter import LoginResponse, ClientVersionResponse, Package, pa
 from Modules.API.api_extensions import api_limiter
 from Modules.Database.Database import SQLiteDatabase
 from Modules.Functions import parse_version, decode_flask_cookie, get_ip_from_hostname, get_serializer
-from Modules.Login.Functions import check_Credentials
+from Modules.Login.Functions import check_Credentials, check_Rights
 from Modules.Packages.Functions import get_package_service, add_package_service, edit_package_service, delete_package_service, delete_package_versions_service, add_package_version_service
 from Modules.Store.Functions import download_file, check_for_new_Version, load_store_manifest, build_installer_overview, add_installer_version, determine_extension
 from Modules.User.Functions import user_setup_finished, check_User_Exists
@@ -52,6 +52,17 @@ async def verify_bearer_token(credentials: HTTPAuthorizationCredentials = Depend
             db.update_Session_Timestamp(token)
             return token
     raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+
+def require_rights(*rights: str):
+    async def dependency(token: str = Depends(verify_bearer_token)) -> str:
+        with SQLiteDatabase() as db:
+            user_id = db.get_Session_User(token)
+
+        if not user_id or not all(check_Rights(user_id, right) for right in rights):
+            raise HTTPException(status_code=403, detail="Insufficient permissions")
+        return token
+    return dependency
 
 
 # LOGIN
@@ -204,7 +215,7 @@ async def get_packages(request: Request, include_disabled: bool=False, auth_toke
 
 # Bearer
 @client_api_bp.post("/add_package", tags=["Packages"], summary="Add a new package", response_model=list[Package])
-async def add_package(package_id: str = Form(...), package_name: str = Form(...), package_publisher: str = Form(...), package_description: str = Form(...), client_installation_option: ClientInstallationOption = Form(ClientInstallationOption.INSTALL), Logo: Optional[UploadFile] = File(None), token: str = Depends(verify_bearer_token)):
+async def add_package(package_id: str = Form(...), package_name: str = Form(...), package_publisher: str = Form(...), package_description: str = Form(...), client_installation_option: ClientInstallationOption = Form(ClientInstallationOption.INSTALL), Logo: Optional[UploadFile] = File(None), token: str = Depends(require_rights("UI_BP.ADD_PACKAGE"))):
     """
     Adds a new package.
 
@@ -236,7 +247,7 @@ async def add_package(package_id: str = Form(...), package_name: str = Form(...)
 
 # Bearer
 @client_api_bp.patch("/edit_package/{package_id}", tags=["Packages"], summary="Edit an existing package", response_model=dict)
-async def edit_package(package_id: str, package_name: str = Form(...), package_publisher: str = Form(...), package_description: str = Form(...), client_installation_option: Optional[ClientInstallationOption] = Form(None), Logo: Optional[UploadFile] = File(None), reset_logo: bool = Form(False), token: str = Depends(verify_bearer_token)):
+async def edit_package(package_id: str, package_name: str = Form(...), package_publisher: str = Form(...), package_description: str = Form(...), client_installation_option: Optional[ClientInstallationOption] = Form(None), Logo: Optional[UploadFile] = File(None), reset_logo: bool = Form(False), token: str = Depends(require_rights("UI_BP.EDIT_PACKAGE"))):
     """
     Edits the details of an existing package including name, publisher, description, installation option and logo.
 
@@ -274,7 +285,7 @@ async def edit_package(package_id: str, package_name: str = Form(...), package_p
 
 # Bearer
 @client_api_bp.delete("/delete_package/{package_id}", tags=["Packages"], summary="Delete an existing package", response_model=dict)
-async def delete_package(package_id: str, token: str = Depends(verify_bearer_token)):
+async def delete_package(package_id: str, token: str = Depends(require_rights("UI_BP.DELETE_PACKAGE"))):
     """
     Deletes an existing package by its ID.
 
@@ -332,7 +343,7 @@ async def get_specific_package_version(version_uid: str, token: str = Depends(ve
 
 # Bearer
 @client_api_bp.post("/add_package_version/{package_id}", tags=["Package Versions"], summary="Add a new package version", response_model=dict)
-async def add_package_version(package_id: str, file: Optional[UploadFile] = File(None), token: str = Depends(verify_bearer_token), data: dict = Depends(package_version_form_data)):
+async def add_package_version(package_id: str, file: Optional[UploadFile] = File(None), token: str = Depends(require_rights("UI_BP.ADD_PACKAGE_VERSION")), data: dict = Depends(package_version_form_data)):
     """
     Adds a new version to an existing package, including file upload and optional switches.
 
@@ -384,7 +395,7 @@ async def add_package_version(package_id: str, file: Optional[UploadFile] = File
 
 # Bearer
 @client_api_bp.get("/get_store_package_updates/{package_id}", tags=["Package Versions"], summary="Get package version updates via the store", response_model=dict)
-async def get_store_package_updates(package_id: str, token: str = Depends(verify_bearer_token)):
+async def get_store_package_updates(package_id: str, token: str = Depends(require_rights("STORE_BP.INDEX"))):
     """
     Checks the package store for available version updates of a package.
     If a new version is available, the response also contains the list of
@@ -445,7 +456,7 @@ async def get_store_package_updates(package_id: str, token: str = Depends(verify
 
 # Bearer
 @client_api_bp.post("/add_store_package/{package_id}", tags=["Package Versions"], summary="Add a new version to an existing package via the store",  response_model=list[Package_Version])
-async def add_store_package(package_id: str, body: AddStorePackageVersion, token: str = Depends(verify_bearer_token)):
+async def add_store_package(package_id: str, body: AddStorePackageVersion, token: str = Depends(require_rights("STORE_BP.ADD_PACKAGE", "UI_BP.ADD_PACKAGE_VERSION"))):
     """
     Adds one or more new versions to an already existing package via the package store.
 
@@ -495,7 +506,7 @@ async def add_store_package(package_id: str, body: AddStorePackageVersion, token
 
 # Bearer
 @client_api_bp.delete("/delete_package_version/{package_id}", tags=["Package Versions"], summary="Delete package versions", response_model=dict)
-async def delete_package_version(package_id: str, versions_uids: list[str] = Form(...), token: str = Depends(verify_bearer_token)):
+async def delete_package_version(package_id: str, versions_uids: list[str] = Form(...), token: str = Depends(require_rights("UI_BP.DELETE_PACKAGE_VERSION"))):
     """
     Deletes one or more versions of a package by their UIDs.
 
@@ -522,7 +533,7 @@ async def delete_package_version(package_id: str, versions_uids: list[str] = For
 
 # Bearer
 @client_api_bp.get("/get_clients", tags=["Clients"], summary="Retrieve all clients", response_model=list)
-async def get_clients(token: str = Depends(verify_bearer_token)):
+async def get_clients(token: str = Depends(require_rights("CLIENT_BP.INDEX"))):
     """
     Returns a complete list of all registered clients.
 
@@ -537,7 +548,7 @@ async def get_clients(token: str = Depends(verify_bearer_token)):
 
 # Bearer
 @client_api_bp.post("/add_client", tags=["Clients"], summary="Add a new client and return its auth token", response_model=dict)
-async def add_client(request: Request, client_name: str = Form(...), token: str = Depends(verify_bearer_token)):
+async def add_client(request: Request, client_name: str = Form(...), token: str = Depends(require_rights("CLIENT_BP.ADD_CLIENT"))):
     """
     Adds a new client by hostname, resolves its IP via DNS (if enabled) and generates an auth token.
 
@@ -575,7 +586,7 @@ async def add_client(request: Request, client_name: str = Form(...), token: str 
 
 # Bearer
 @client_api_bp.delete("/delete_client/{client_id}/{auth_token}", tags=["Clients"], summary="Delete an existing client", response_model=dict)
-async def delete_client(client_id: str, auth_token: str, token: str = Depends(verify_bearer_token)):
+async def delete_client(client_id: str, auth_token: str, token: str = Depends(require_rights("CLIENT_BP.DELETE_CLIENT"))):
     """
     Deletes an existing client by its ID and auth token.
 
