@@ -534,7 +534,7 @@ class SQLiteDatabase:
         return row_to_dict(data, self.__cursor.description)
 
     def get_All_User(self):
-        self.__cursor.execute("""SELECT TU.*, TUR.NAME FROM tbl_USER AS TU
+        self.__cursor.execute("""SELECT TU.ID, TU.USERNAME, TU.DELETABLE, TU."GROUP", TU.TOTP_ENABLED, TUR.NAME FROM tbl_USER AS TU
                                     LEFT JOIN tbl_USER_RIGHTS AS TUR ON TU."GROUP" = TUR.ID""")
         data = self.__cursor.fetchall()
         return all_to_dict(data, self.__cursor.description)
@@ -571,6 +571,39 @@ class SQLiteDatabase:
 
     def update_User_Password(self, user_id: str, password: str):
         self.__cursor.execute(f"""UPDATE tbl_USER SET PW = ? WHERE ID = ?""", (password, user_id))
+
+    #-------------------User-2FA (TOTP)----------------------
+    def get_User_TOTP(self, user_id: str) -> dict:
+        self.__cursor.execute("""SELECT TOTP_SECRET, TOTP_ENABLED, TOTP_LAST_STEP, TOTP_FAILS, TOTP_LOCKED_UNTIL, TOTP_RECOVERY 
+                                    FROM tbl_USER WHERE ID = ?""", (user_id,))
+        data = self.__cursor.fetchone()
+        return row_to_dict(data, self.__cursor.description)
+
+    def set_User_TOTP_Secret(self, user_id: str, encrypted_secret: str):
+        self.__cursor.execute("""UPDATE tbl_USER SET TOTP_SECRET = ?, TOTP_ENABLED = 0, TOTP_LAST_STEP = 0, TOTP_FAILS = 0, 
+                                    TOTP_LOCKED_UNTIL = NULL, TOTP_RECOVERY = NULL WHERE ID = ?""", (encrypted_secret, user_id))
+
+    def enable_User_TOTP(self, user_id: str, last_step: int, recovery_json: str):
+        self.__cursor.execute("""UPDATE tbl_USER SET TOTP_ENABLED = 1, TOTP_LAST_STEP = ?, TOTP_FAILS = 0, TOTP_LOCKED_UNTIL = NULL, 
+                                    TOTP_RECOVERY = ? WHERE ID = ?""", (last_step, recovery_json, user_id))
+
+    def clear_User_TOTP(self, user_id: str):
+        self.__cursor.execute("""UPDATE tbl_USER SET TOTP_SECRET = NULL, TOTP_ENABLED = 0, TOTP_LAST_STEP = 0, TOTP_FAILS = 0, 
+                                    TOTP_LOCKED_UNTIL = NULL, TOTP_RECOVERY = NULL WHERE ID = ?""", (user_id,))
+
+    def update_User_TOTP_Recovery(self, user_id: str, recovery_json: str):
+        self.__cursor.execute("""UPDATE tbl_USER SET TOTP_RECOVERY = ? WHERE ID = ?""", (recovery_json, user_id))
+
+    def consume_User_TOTP_Step(self, user_id: str, step: int) -> bool:
+        self.__cursor.execute("""UPDATE tbl_USER SET TOTP_LAST_STEP = ? WHERE ID = ? AND TOTP_LAST_STEP < ?""", (step, user_id, step))
+        return self.__cursor.rowcount == 1
+
+    def reset_User_TOTP_Fails(self, user_id: str):
+        self.__cursor.execute("""UPDATE tbl_USER SET TOTP_FAILS = 0, TOTP_LOCKED_UNTIL = NULL WHERE ID = ?""", (user_id,))
+
+    def register_User_TOTP_Fail(self, user_id: str, max_fails: int, locked_until: datetime):
+        self.__cursor.execute("""UPDATE tbl_USER SET TOTP_FAILS = TOTP_FAILS + 1 WHERE ID = ?""", (user_id,))
+        self.__cursor.execute("""UPDATE tbl_USER SET TOTP_FAILS = 0, TOTP_LOCKED_UNTIL = ? WHERE ID = ? AND TOTP_FAILS >= ?""", (locked_until.isoformat(), user_id, max_fails))
 
     #-------------------API----------------------
     def get_Session_Token(self, token: str) -> str:

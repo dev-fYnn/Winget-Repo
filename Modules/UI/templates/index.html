@@ -37,41 +37,42 @@
             <span style="font-size: 0.85rem; color: #9ca3af;">{{ version_counter }}</span>
         </div>
 
-        {% if user_mng_btn %}
-            <div class="dropdown">
-                <button class="btn btn-light btn-sm idx-btn dropdown-toggle d-flex align-items-center gap-1" type="button"
-                    id="settingsButton" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="bi bi-gear-fill"></i>
-                    <span class="d-none d-sm-inline">Settings</span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="settingsButton"
-                    style="border-radius: 12px; padding: 0.4rem; min-width: 190px; border: 1px solid #e5e9f2 !important;">
-                    {% if client_mng_btn %}
-                        <li><a class="dropdown-item" href="{{ url_for('client_bp.index') }}" style="border-radius: 8px; font-size: 0.88rem; padding: 0.5rem 0.85rem;">
-                            <i class="bi bi-pc-display me-2 text-primary"></i>Manage Clients
-                        </a></li>
-                    {% endif %}
-                    {% if user_mng_btn %}
-                        <li><a class="dropdown-item" href="{{ url_for('user_bp.index') }}" style="border-radius: 8px; font-size: 0.88rem; padding: 0.5rem 0.85rem;">
-                            <i class="bi bi-person-fill me-2 text-primary"></i>Manage User
-                        </a></li>
-                    {% endif %}
-                    {% if group_mng_btn %}
-                        <li><a class="dropdown-item" href="{{ url_for('groups_bp.index') }}" style="border-radius: 8px; font-size: 0.88rem; padding: 0.5rem 0.85rem;">
-                            <i class="bi bi-shield-lock-fill me-2 text-primary"></i>Manage Permissions
-                        </a></li>
-                    {% endif %}
-                    {% if settings_btn %}
-                        <li>
-                            <div style="margin: 0.3rem 0.5rem; height: 1px; background: #f3f4f6;"></div>
-                        </li>
-                        <li><a class="dropdown-item" href="{{ url_for('settings_bp.index') }}" style="border-radius: 8px; font-size: 0.88rem; padding: 0.5rem 0.85rem;">
-                            <i class="bi bi-sliders me-2 text-secondary"></i>Settings
-                        </a></li>
-                    {% endif %}
-                </ul>
-            </div>
-        {% endif %}
+        <div class="dropdown">
+            <button class="btn btn-light btn-sm idx-btn dropdown-toggle d-flex align-items-center gap-1" type="button"
+                id="settingsButton" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-gear-fill"></i>
+                <span class="d-none d-sm-inline">Settings</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="settingsButton"
+                style="border-radius: 12px; padding: 0.4rem; min-width: 190px; border: 1px solid #e5e9f2 !important;">
+                {% if client_mng_btn %}
+                    <li><a class="dropdown-item" href="{{ url_for('client_bp.index') }}" style="border-radius: 8px; font-size: 0.88rem; padding: 0.5rem 0.85rem;">
+                        <i class="bi bi-pc-display me-2 text-primary"></i>Manage Clients
+                    </a></li>
+                {% endif %}
+                {% if user_mng_btn %}
+                    <li><a class="dropdown-item" href="{{ url_for('user_bp.index') }}" style="border-radius: 8px; font-size: 0.88rem; padding: 0.5rem 0.85rem;">
+                        <i class="bi bi-person-fill me-2 text-primary"></i>Manage User
+                    </a></li>
+                {% endif %}
+                {% if group_mng_btn %}
+                    <li><a class="dropdown-item" href="{{ url_for('groups_bp.index') }}" style="border-radius: 8px; font-size: 0.88rem; padding: 0.5rem 0.85rem;">
+                        <i class="bi bi-shield-lock-fill me-2 text-primary"></i>Manage Permissions
+                    </a></li>
+                {% endif %}
+                <li>
+                    <div style="margin: 0.3rem 0.5rem; height: 1px; background: #f3f4f6;"></div>
+                </li>
+                <li><a class="dropdown-item" href="{{ url_for('user_bp.twofa') }}" style="border-radius: 8px; font-size: 0.88rem; padding: 0.5rem 0.85rem;">
+                    <i class="bi bi-shield-lock-fill me-2 text-secondary"></i>2FA
+                </a></li>
+                {% if settings_btn %}
+                    <li><a class="dropdown-item" href="{{ url_for('settings_bp.index') }}" style="border-radius: 8px; font-size: 0.88rem; padding: 0.5rem 0.85rem;">
+                        <i class="bi bi-sliders me-2 text-secondary"></i>Settings
+                    </a></li>
+                {% endif %}
+            </ul>
+        </div>
 
         <a href="{{ url_for('login_bp.logout') }}" class="btn btn-sm idx-btn" style="background:#fef2f2; border-color:#fca5a5; color:#e02424;">
             <i class="bi bi-box-arrow-right me-1"></i><span class="d-none d-sm-inline">Logout</span>

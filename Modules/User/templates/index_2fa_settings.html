@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block header %}
+    <div>
+        <a href="{{ url_for('ui_bp.index') }}" class="btn idx-btn btn-outline-secondary" style="font-weight: 600; margin-right: 12px;">
+            <i class="bi bi-arrow-left-circle me-1"></i>Back
+        </a>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <div class="container mt-4 mb-5">
+        <div class="row justify-content-center">
+            <div class="col-md-7 col-lg-6">
+
+                {% if recovery_codes %}
+                    <div class="card shadow-sm mb-4 border-warning">
+                        <div class="card-header text-center bg-warning-subtle">
+                            <h5 class="mb-0">Your recovery codes</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted small">
+                                Store these codes in a safe place (e.g. a password manager). Each code can be used <strong>once</strong>
+                                if you lose access to your authenticator app. They are <strong>only shown now</strong>.
+                            </p>
+                            <div class="row text-center mb-3" id="recoveryCodes" style="font-family: monospace; font-size: 1.1rem;">
+                                {% for c in recovery_codes %}
+                                    <div class="col-6 py-1">{{ c }}</div>
+                                {% endfor %}
+                            </div>
+                            <div class="d-grid">
+                                <button type="button" class="btn btn-outline-secondary" onclick="copyCodes()"><i class="bi bi-clipboard me-1"></i>Copy codes</button>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div class="card shadow-sm">
+                    <div class="card-header text-center">
+                        <h4>Two-Factor Authentication</h4>
+                    </div>
+                    <div class="card-body">
+
+                        {% if status.enabled %}
+                            <div class="alert alert-static alert-success py-2">
+                                <i class="bi bi-shield-check me-1"></i> Two-factor authentication is <strong>active</strong> for your account.
+                            </div>
+                            <p class="text-muted small">Unused recovery codes: <strong>{{ status.recovery_left }}</strong></p>
+                            {% if status.recovery_left <= 2 %}
+                                <p class="text-danger small">You are running low on recovery codes. Please generate new ones.</p>
+                            {% endif %}
+
+                            <hr>
+                            <p class="text-muted small mb-2">
+                                The following actions require your password and a <strong>current</strong> code from your authenticator app
+                                (a code that was just used for the login can't be used again, wait for the next one).
+                            </p>
+
+                            <form method="POST" action="{{ url_for('user_bp.twofa_recovery') }}" class="mb-4">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <h6>Generate new recovery codes</h6>
+                                <div class="row g-2 mb-2">
+                                    <div class="col-sm-6"><input type="password" class="form-control" name="password" placeholder="Password" autocomplete="current-password" required></div>
+                                    <div class="col-sm-6"><input type="text" class="form-control" name="code" placeholder="Code" maxlength="11" autocomplete="off" required></div>
+                                </div>
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Generate new codes</button>
+                            </form>
+
+                            <form method="POST" action="{{ url_for('user_bp.twofa_disable') }}" onsubmit="return confirm('Really deactivate two-factor authentication?');">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <h6>Deactivate two-factor authentication</h6>
+                                <div class="row g-2 mb-2">
+                                    <div class="col-sm-6"><input type="password" class="form-control" name="password" placeholder="Password" autocomplete="current-password" required></div>
+                                    <div class="col-sm-6"><input type="text" class="form-control" name="code" placeholder="Code" maxlength="11" autocomplete="off" required></div>
+                                </div>
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Deactivate</button>
+                            </form>
+
+                        {% elif status.pending and secret %}
+                            <p class="text-muted">
+                                <strong>1.</strong> Scan the QR code with your authenticator app
+                                (e.g. Microsoft Authenticator, Google Authenticator, Aegis, Authy, 1Password, Bitwarden).
+                            </p>
+                            <div class="text-center mb-3">
+                                {% if qr %}
+                                    <div style="display: inline-block; width: 220px; max-width: 100%;">{{ qr|safe }}</div>
+                                {% else %}
+                                    <p class="text-muted small">QR code is not available (package <code>segno</code> missing). Please enter the key manually.</p>
+                                {% endif %}
+                            </div>
+                            <p class="text-muted small mb-1">Can't scan? Enter this key manually (time-based, 6 digits):</p>
+                            <div class="text-center mb-3">
+                                <code style="font-size: 1.05rem; letter-spacing: 0.1rem; user-select: all;">{{ secret }}</code>
+                            </div>
+
+                            <p class="text-muted"><strong>2.</strong> Enter the 6-digit code shown in the app to confirm:</p>
+                            <form method="POST" action="{{ url_for('user_bp.twofa_enable') }}">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <div class="mb-3">
+                                    <input type="text" class="form-control text-center" name="code" placeholder="000000" maxlength="6" pattern="[0-9]{6}"
+                                           inputmode="numeric" autocomplete="one-time-code" required style="font-size: 1.4rem; letter-spacing: 0.4rem;">
+                                </div>
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-primary">Activate</button>
+                                </div>
+                            </form>
+                            <form method="POST" action="{{ url_for('user_bp.twofa_cancel') }}" class="mt-2 text-center">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-link btn-sm text-muted">Cancel</button>
+                            </form>
+
+                        {% else %}
+                            <div class="alert alert-static alert-secondary py-2">
+                                Two-factor authentication is <strong>not active</strong> for your account.
+                            </div>
+                            <p class="text-muted">
+                                Protect your account with a second step at login: in addition to your password you will need
+                                a 6-digit code from an authenticator app on your phone.
+                            </p>
+                            <form method="POST" action="{{ url_for('user_bp.twofa_setup') }}">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-success">Set up two-factor authentication</button>
+                                </div>
+                            </form>
+                        {% endif %}
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    {% if recovery_codes %}
+        <script>
+            function copyCodes() {
+                const text = Array.from(document.querySelectorAll('#recoveryCodes div')).map(d => d.textContent.trim()).join('\n');
+                navigator.clipboard.writeText(text);
+            }
+        </script>
+    {% endif %}
+{% endblock %}

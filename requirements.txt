@@ -17,3 +17,5 @@ pydantic>=2.12.5
 itsdangerous>=2.2.0
 pymsix>=1.1.5
 mcp>=1.27.2
+pyotp>=2.12.5
+segno>=1.6.6

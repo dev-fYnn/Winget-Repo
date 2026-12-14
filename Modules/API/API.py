@@ -14,6 +14,7 @@ from Modules.API.api_extensions import api_limiter
 from Modules.Database.Database import SQLiteDatabase
 from Modules.Functions import parse_version, decode_flask_cookie, get_ip_from_hostname, get_serializer
 from Modules.Login.Functions import check_Credentials, check_Rights
+from Modules.Login.TwoFactor import is_2fa_enabled, verify_second_factor
 from Modules.Packages.Functions import get_package_service, add_package_service, edit_package_service, delete_package_service, delete_package_versions_service, add_package_version_service
 from Modules.Store.Functions import download_file, check_for_new_Version, load_store_manifest, build_installer_overview, add_installer_version, determine_extension
 from Modules.User.Functions import user_setup_finished, check_User_Exists
@@ -68,7 +69,7 @@ def require_rights(*rights: str):
 # LOGIN
 @client_api_bp.post("/login", tags=["Authentication"], summary="Authenticate user and generate a session token", response_model=LoginResponse)
 @api_limiter.limit("5/minute")
-async def login(request: Request, username: str = Form(...), password: str = Form(...)):
+async def login(request: Request, username: str = Form(...), password: str = Form(...), totp_code: Optional[str] = Form(None)):
     """
     Authenticates a user using a username and password.
 
@@ -78,6 +79,7 @@ async def login(request: Request, username: str = Form(...), password: str = For
     **Parameters:**
     - **username**: The user's login name
     - **password**: The user's password
+    - **totp_code**: Code of the authenticator app (or a recovery code). Required if the user has activated two-factor authentication
 
     **Returns:**
     - JSON object containing the generated session token
@@ -85,6 +87,11 @@ async def login(request: Request, username: str = Form(...), password: str = For
     with SQLiteDatabase() as db:
         exists, user_id = check_Credentials(username, password)
         if exists:
+            if is_2fa_enabled(user_id):
+                if not totp_code:
+                    raise HTTPException(status_code=401, detail="Two-factor code required")
+                if verify_second_factor(user_id, totp_code) != "ok":
+                    raise HTTPException(status_code=401, detail="Unauthorized")
             token = db.create_Session_Token(user_id, secrets.token_urlsafe(32))
             return JSONResponse(content={"message": token}, status_code=200)
     raise HTTPException(status_code=401, detail="Unauthorized")
@@ -150,7 +157,7 @@ async def client_version(request: Request, auth_token: Optional[str] = Form(None
                 client_ip = request.client.host
                 if not authenticate_Client(auth_token, client_ip, settings, client_value):
                     raise HTTPException(status_code=401, detail="Invalid Auth-Token")
-    return JSONResponse(content={"Version": "2.9.0.1"}, status_code=200)
+    return JSONResponse(content={"Version": "2.9.3.0"}, status_code=200)
 
 
 # Bearer oder Auth-Token – Packages

@@ -34,3 +34,15 @@ PATH_PLUGINS = os.path.join(PATH_CONFIG, "Plugins")
 RELEASE_API_URL = "https://api.github.com/repos/dev-fYnn/Winget-Repo/releases/latest"
 RELEASES_URL = "https://github.com/dev-fYnn/Winget-Repo/releases"
 CONTAINER_URL = "https://github.com/dev-fYnn/Winget-Repo/pkgs/container/winget-repo"
+
+# 2FA
+TWOFA_MAX_ATTEMPTS = 3
+TWOFA_PENDING_SECONDS = 300
+
+TOTP_DIGITS = 6
+TOTP_PERIOD = 30
+TOTP_WINDOW = 1
+MAX_FAILS = 5
+LOCK_MINUTES = 5
+RECOVERY_CODE_COUNT = 8
+_RECOVERY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"

@@ -25,6 +25,7 @@
                 <tr>
                     <th>Username</th>
                     <th>Group</th>
+                    <th style="width: 10%;">Authenticator</th>
                     <th style="width: 25%;">Actions</th>
                 </tr>
             </thead>
@@ -34,12 +35,27 @@
                         <td>{{ user['USERNAME'] }}</td>
                         <td>{{ user['NAME'] }}</td>
                         <td>
+                            {% if user['TOTP_ENABLED'] == 1 %}
+                                <span class="badge bg-success">On</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Off</span>
+                            {% endif %}
+                        </td>
+                        <td>
                             <div class="d-flex gap-2 justify-content-center">
                                 <form method="GET" action="{{ url_for('user_bp.change_password', user_id=user['ID']) }}">
                                     <button type="submit" class="btn btn-sm btn-outline-warning" title="Change Password">
                                         <i class="bi bi-key"></i>
                                     </button>
                                 </form>
+                                {% if can_reset_2fa and user['TOTP_ENABLED'] == 1 and user['ID'] != session['logged_in'] %}
+                                    <form method="POST" action="{{ url_for('user_bp.twofa_reset', user_id=user['ID']) }}" onsubmit="return confirm('Reset two-factor authentication for this user?');">
+                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Reset 2FA">
+                                            <i class="bi bi-shield-x"></i>
+                                        </button>
+                                    </form>
+                                {% endif %}
                                 {% if user['DELETABLE'] == 1 %}
                                     <form method="GET" action="{{ url_for('user_bp.edit_user', user_id=user['ID']) }}">
                                         <button type="submit" class="btn btn-sm btn-outline-primary" title="Edit User">
@@ -60,7 +76,7 @@
                     </tr>
                 {% else %}
                     <tr>
-                        <td colspan="3" class="text-center">No User available.</td>
+                        <td colspan="4" class="text-center">No User available.</td>
                     </tr>
                 {% endfor %}
             </tbody>

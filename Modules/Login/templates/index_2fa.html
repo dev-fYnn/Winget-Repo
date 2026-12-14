@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Two-Factor Authentication</title>
+        <link href="{{ url_for('static', filename='css/Bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+        <link href="{{ url_for('static', filename='css/alert.css') }}" rel="stylesheet">
+        <style>
+            body {
+                background-color: #f8f9fa;
+                height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .login-container {
+                max-width: 400px;
+                width: 100%;
+                padding: 2rem;
+                background: white;
+                border-radius: 0.5rem;
+                box-shadow: 0 4px 12px rgb(0 0 0 / 0.1);
+                text-align: center;
+            }
+            .login-title {
+              font-weight: 600;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="login-container">
+            <div class="d-flex align-items-center justify-content-center mb-4">
+                <img src="{{ app_logo }}" style="width: auto; height: 45px; margin-right: 10px;">
+                <h2 class="login-title mb-0">{{ app_name }}</h2>
+            </div>
+
+            <div class="mb-4">
+                <h5 class="mb-2">Two-Factor Authentication</h5>
+                <p class="text-muted mb-1">Enter the 6-digit code from your authenticator app.</p>
+                <p class="text-muted small mb-0">Lost your phone? Enter one of your recovery codes instead.</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('login_bp.verify_2fa') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-4 text-start">
+                    <label for="code" class="form-label">Verification Code</label>
+                    <input type="text" class="form-control text-center" id="code" name="code" placeholder="000000" maxlength="11" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required style="font-size: 1.5rem; letter-spacing: 0.3rem;"/>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 mb-3" id="verifyBtn">Verify</button>
+            </form>
+            <a href="{{ url_for('login_bp.index') }}" class="text-muted small">Back to Login</a>
+        </div>
+
+        <div class="alert-container" id="alertContainer">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert {{ category }} alert-dismissible fade show" role="alert">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        <script src="{{ url_for('static', filename='js/Bootstrap/bootstrap.bundle.min.js') }}"></script>
+        <script src="{{ url_for('static', filename='js/alert.js') }}"></script>
+        <script>
+            document.getElementById('code').focus();
+
+            document.querySelector('form').addEventListener('submit', function() {
+                const btn = document.getElementById('verifyBtn');
+                btn.disabled = true;
+                btn.innerHTML = `
+                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                    Loading...
+                `;
+            });
+        </script>
+    </body>
+</html>
