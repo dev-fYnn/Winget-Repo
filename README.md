@@ -24,7 +24,7 @@ Already using Winget-Repo? [Leave us a review](https://love.winget-repo.io) ⭐
 - **Winget-Client**: Use Winget easily on your client: [Home](https://client.winget-repo.io) 🖥️💿
 - **REST-API**: Rest API to Add, edit and delete Packages and Package Versions: [Documentation](https://docs.winget-repo.io/local/REST-API) ☁️
 - **Pre-Indexed Repository**: Full support for the pre-indexed source type, just like the official Microsoft Community Repository [Documentation](https://docs.winget-repo.io/local/Pre-Indexed) 📁
-- **Fonts**: Deploy Fonts (currently not working in the WinGet CLI when used with REST sources [Issue](https://github.com/microsoft/winget-cli/issues/6099)) 📑
+- **Fonts**: Deploy Fonts to your Clients 📑
 - **Plugin Support**: Extend Winget-Repo’s functionality with custom plugins [Documentation](https://docs.winget-repo.io/local/Plugins) 🧩
 - **Automatic Package Updates**: Enable the package store and let Winget-Repo keep your packages up to date automatically. 😎
 
