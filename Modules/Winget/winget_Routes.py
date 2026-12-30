@@ -51,7 +51,7 @@ def information():
     data = {
         "Data": {
             "SourceIdentifier": settings.get('SERVERNAME', 'Winget-Repo'),
-            "ServerSupportedVersions": settings.get('CLIENT_VERSIONS', '1.9.0').split(",")
+            "ServerSupportedVersions": settings.get('CLIENT_VERSIONS', '1.9.0,1.10.0,1.12.0').split(",")
         }
     }
 

@@ -46,6 +46,11 @@ class SQLiteDatabase:
             if 'INDEXED_DB_VERSION' not in data.keys():
                 data["INDEXED_DB_VERSION"] = "2026.4.2.1"
                 self.add_wingetrepo_Setting("INDEXED_DB_VERSION", data["INDEXED_DB_VERSION"], "TEXT", False)
+
+            #TEMP
+            if 'CLIENT_VERSIONS' in data.keys() and data["CLIENT_VERSIONS"] != "1.9.0,1.10.0,1.12.0":
+                data["CLIENT_VERSIONS"] = "1.9.0,1.10.0,1.12.0"
+                self.add_wingetrepo_Setting("CLIENT_VERSIONS", data["CLIENT_VERSIONS"], "TEXT", False)
             return data
         return {}
 
