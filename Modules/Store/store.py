@@ -1,5 +1,4 @@
 import io
-import requests
 
 from flask import Blueprint, render_template, request, flash, redirect, url_for
 from functools import wraps
@@ -9,6 +8,7 @@ from Modules.Database.Database import SQLiteDatabase
 from Modules.Functions import parse_version, check_Internet_Connection, process_package_logo
 from Modules.Login.Login import logged_in, authenticate
 from Modules.Packages.Functions import delete_overflow_package_versions
+from Modules.SafeRequests import safe_get
 from Modules.Store.Functions import get_All_Packages_from_DB, download_source_msix, load_store_manifest, build_installer_overview, add_installer_version
 from settings import PATH_LOGOS
 
@@ -125,7 +125,7 @@ def add_package(package_id):
 
                 if icon_choice and icon_choice != "custom":
                     try:
-                        r = requests.get(icon_choice, timeout=10)
+                        r = safe_get(icon_choice, timeout=10)
                         r.raise_for_status()
                         icon_bytes = io.BytesIO(r.content)
                         process_package_logo(icon_bytes, Path(PATH_LOGOS) / logo_filename)

@@ -16,6 +16,7 @@ from urllib.parse import urlparse, unquote
 from Modules.Database.Database import SQLiteDatabase
 from Modules.Database.Store_DB import StoreDB
 from Modules.Functions import parse_version, get_file_edit_date
+from Modules.SafeRequests import safe_get
 from settings import PATH_WINGET_REPOSITORY, PATH_WINGET_REPOSITORY_DB, URL_WINGET_REPOSITORY, PATH_FILES
 
 
@@ -178,7 +179,7 @@ def get_All_InstallerInfos_from_Manifest(p_path: str, manifest_name: str) -> dic
 
 
 def download_file(url: str, filename: str, return_filestorage: bool = False) -> bool | FileStorage:
-    with requests.get(url, stream=True, timeout=60) as response:
+    with safe_get(url, stream=True, timeout=60) as response:
         if response.status_code != 200:
             return False
 
